@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using StudentManagement.Api.Data;
 using StudentManagement.Api.Models;
+using System.Linq;
 
 namespace StudentManagement.Api.Controllers
 {
@@ -30,18 +31,27 @@ namespace StudentManagement.Api.Controllers
 
         // POST: api/students
         [HttpPost]
-        public IActionResult AddStudent(Student student)
+        public IActionResult AddStudent([FromBody] Student student)
         {
-            student.Id = StudentDataStore.Students.Max(s => s.Id) + 1;
+            if (string.IsNullOrWhiteSpace(student.Name))
+                return BadRequest("Student name is required");
+
+            student.Id = StudentDataStore.Students.Any()
+                ? StudentDataStore.Students.Max(s => s.Id) + 1
+                : 1;
+
             StudentDataStore.Students.Add(student);
 
-            return CreatedAtAction(nameof(GetStudentById),
-                new { id = student.Id }, student);
+            return CreatedAtAction(
+                nameof(GetStudentById),
+                new { id = student.Id },
+                student
+            );
         }
 
         // PUT: api/students/1
         [HttpPut("{id}")]
-        public IActionResult UpdateStudent(int id, Student updatedStudent)
+        public IActionResult UpdateStudent(int id, [FromBody] Student updatedStudent)
         {
             var existingStudent = StudentDataStore.Students
                 .FirstOrDefault(s => s.Id == id);
@@ -53,6 +63,7 @@ namespace StudentManagement.Api.Controllers
             existingStudent.Age = updatedStudent.Age;
             existingStudent.Course = updatedStudent.Course;
             existingStudent.Email = updatedStudent.Email;
+            existingStudent.PhoneNumber = updatedStudent.PhoneNumber;
 
             return Ok(existingStudent);
         }
